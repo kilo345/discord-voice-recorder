@@ -2,7 +2,7 @@
 
 > **This is the Windows branch.** It records and converts to OGG but has **no transcription**. For the Linux version with Whisper transcription, use the `main` branch.
 
-Self-hosted alternative to **Craig Bot**: joins a Discord voice channel and saves **one audio file per speaker** (48 kHz stereo WAV + a compact Opus `.ogg`), so you can transcribe each person separately.
+Self-hosted alternative to **Craig Bot**: joins a Discord voice channel and saves **one audio file per speaker** as compact Opus (`.ogg`), so you can transcribe each person separately.
 
 Runs locally on your machine. It only records while the bot process is running — leave it on for the duration of a session.
 
@@ -61,13 +61,13 @@ Lifecycle: `start` to launch, `/record` in Discord when your session begins, `/s
 - `/record channel:#name` → records a specific channel.
 - `/stop` → ends the session and lists the saved files.
 
-Recordings are saved to `recordings/<timestamp>-<channel-name>/`, one `.wav` + `.ogg` per speaker. Anyone who joins mid-session is picked up automatically; anyone who leaves has their file closed up and saved.
+Recordings are saved to `recordings/<timestamp>-<channel-name>/`, one **`.ogg` (Opus)** per speaker — the temporary WAV is removed after conversion. Anyone who joins mid-session is picked up automatically; anyone who leaves has their file closed up and saved.
 
 ## Windows notes
 
 - `bot.bat` launches the bot hidden (`bot.log` captures output). `stop` finds the `node` process that is running `index.js` and stops only that one.
 - If `npm install` fails to get a prebuilt `@discordjs/opus`, you need **Visual Studio Build Tools** (C++ workload) so it can compile — this only happens on very fresh Node versions.
-- No FFmpeg install is needed: the "Now recording" voice (`assets/announce.wav`) ships with the repo, and `.ogg` conversion uses the bundled `@discordjs/opus`.
+- No FFmpeg install is needed on Windows: the "Now recording" voice (`assets/announce.wav`) ships with the repo, and `.ogg` conversion uses ffmpeg if you have it, otherwise you can install it via `winget install ffmpeg`. (The bot falls back to keeping the WAV if ffmpeg is missing.)
 - Verified against `discord.js` 14.27 / `@discordjs/voice` 0.19 on Node 22+ / Windows.
 
 ## Known issue: DAVE (Discord E2EE voice) — re-patch after every `npm install`
