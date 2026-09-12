@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
 cd "$(dirname "$0")"
-./bot.sh restart
-echo
-read -r -p "Press Enter to close..." _
+./bot.sh restart 2>/dev/null
+notify-send -i audio-card -u normal "Voice Recorder" "Bot restarted."
