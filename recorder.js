@@ -243,6 +243,13 @@ export class RecordingSession {
           fs.writeSync(fd, buildWavHeader(rec.bytes), 0, 44, 0);
           fs.fsyncSync(fd);
           fs.closeSync(fd);
+          const ogg = rec.path.replace(/\.wav$/, '.ogg');
+          const conv = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', rec.path, '-c:a', 'libopus', '-b:a', '96k', '-ar', '48000', '-ac', '2', ogg]);
+          if (conv.status === 0 && fs.existsSync(ogg)) {
+            console.log(`[recorder] + ogg ${path.basename(ogg)}`);
+          } else {
+            console.warn(`[recorder] ogg conversion failed for ${rec.path}: ${conv.stderr?.toString() ?? conv.status}`);
+          }
           this.files.push(path.basename(rec.path));
           console.log(
             `[recorder] - saved ${rec.name}: ${rec.path} (${(rec.bytes / 1024 / 1024).toFixed(2)} MB, ` +
