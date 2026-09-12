@@ -19,6 +19,16 @@ Run the bot as a background server with `./bot.sh` (from the project folder):
 
 Lifecycle: `start` to launch, `/record` in Discord when your session begins, `/stop` when it ends, `stop` (or `restart`) when you're done running the bot.
 
+## Prerequisites
+
+- **Linux** (tested on Arch/omarchy; Debian/Ubuntu/Fedora fine)
+- **Node.js 18+** (Node 26 tested)
+- **git**
+- **ffmpeg** — needed to convert recordings to compact `.ogg` (without it the bot keeps the raw `.wav` and warns)
+- **`@discordjs/opus` build toolchain (optional):** a C++ compiler (`base-devel`/`build-essential`) + `python3`. Only if `npm install` can't fetch a prebuilt binary for your Node version.
+- A **Discord bot application** with its token (steps below)
+- **Optional (transcription):** `python3`, a `~/whisper-env` virtualenv with `faster-whisper`, and ~1.5 GB for the medium model download
+
 ## Setup
 
 1. **Create a bot application**
