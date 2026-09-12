@@ -108,7 +108,7 @@ async function handleStop(interaction) {
       return interaction.editReply('Stopped — no audio was captured.');
     }
     return interaction.editReply(
-      `Stopped. Saved **${files.length}** file(s) to:\n\`${session.dir}\`\n${files.map((file) => `• ${file}`).join('\n')}\n\nWhisper transcription is running in the background — watch for \`transcript.txt\` (merged timeline) in that folder.`,
+      `Stopped. Saved **${files.length}** file(s) to:\n\`${session.dir}\`\n${files.map((file) => `• ${file}`).join('\n')}`,
     );
   } catch (err) {
     return interaction.editReply(`Failed to finalize recording: ${err.message}`);

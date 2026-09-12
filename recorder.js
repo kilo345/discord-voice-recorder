@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import fsPromises from 'node:fs/promises';
 import path from 'node:path';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import {
   AudioPlayerStatus,
   EndBehaviorType,
@@ -87,26 +87,6 @@ export class RecordingSession {
     this.daveInterval = null;
     this.announcePlayer = null;
     this.files = [];
-    this.sessionStart = Date.now();
-    this.metaPath = path.join(this.dir, '.meta.json');
-    this.metaSpeakers = {};
-  }
-
-  writeMeta() {
-    try {
-      const speakers = { ...this.metaSpeakers };
-      for (const rec of this.recorders.values()) {
-        if (!rec.firstAudioWall) continue;
-        speakers[rec.name] = {
-          file: path.basename(rec.path),
-          ogg: path.basename(rec.path).replace(/\.wav$/, '.ogg'),
-          anchorSeconds: (rec.firstAudioWall - this.sessionStart) / 1000,
-        };
-      }
-      fs.writeFileSync(this.metaPath, JSON.stringify({ sessionStart: this.sessionStart, dir: this.dir, speakers }, null, 2));
-    } catch {
-      /* best effort */
-    }
   }
 
   async start() {
@@ -211,8 +191,6 @@ export class RecordingSession {
       packets: 0,
       decodeErrors: 0,
       finalized: false,
-      firstAudioWall: null,
-      lastWriteAt: null,
     };
 
     let firstPacketLogged = false;
@@ -227,20 +205,6 @@ export class RecordingSession {
       try {
         const pcm = decoder.decode(opus, PCM_FRAME_BYTES);
         if (pcm && pcm.length > 0) {
-          const now = Date.now();
-          if (!rec.firstAudioWall) rec.firstAudioWall = now;
-          if (rec.lastWriteAt != null) {
-            const gapMs = now - rec.lastWriteAt;
-            if (gapMs > 200) {
-              const padFrames = Math.min(Math.floor((gapMs - 200) / 20), 300);
-              if (padFrames > 0) {
-                const silence = Buffer.alloc(padFrames * PCM_FRAME_BYTES);
-                rec.bytes += silence.length;
-                writer.write(silence);
-              }
-            }
-          }
-          rec.lastWriteAt = now;
           rec.bytes += pcm.length;
           writer.write(pcm);
         }
@@ -279,20 +243,6 @@ export class RecordingSession {
           fs.writeSync(fd, buildWavHeader(rec.bytes), 0, 44, 0);
           fs.fsyncSync(fd);
           fs.closeSync(fd);
-          const ogg = rec.path.replace(/\.wav$/, '.ogg');
-          const s = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', rec.path, '-c:a', 'libopus', '-b:a', '96k', '-ar', '48000', '-ac', '2', ogg]);
-          if (s.status === 0 && fs.existsSync(ogg)) {
-            if (rec.firstAudioWall) {
-              this.metaSpeakers[rec.name] = {
-                file: path.basename(rec.path),
-                ogg: path.basename(ogg),
-                anchorSeconds: (rec.firstAudioWall - this.sessionStart) / 1000,
-              };
-            }
-            this.writeMeta();
-          } else {
-            console.warn(`[recorder] ogg conversion failed for ${rec.path}: ${s.stderr?.toString() ?? s.status}`);
-          }
           this.files.push(path.basename(rec.path));
           console.log(
             `[recorder] - saved ${rec.name}: ${rec.path} (${(rec.bytes / 1024 / 1024).toFixed(2)} MB, ` +
@@ -345,16 +295,6 @@ export class RecordingSession {
     if (this.connection) {
       this.connection.destroy();
       this.connection = null;
-    }
-
-    this.writeMeta();
-
-    const transcribePy = path.join(process.cwd(), 'transcribe.py');
-    if (fs.existsSync(transcribePy)) {
-      const py = [path.join(process.env.HOME ?? '', 'whisper-env', 'bin', 'python3')].find((p) => fs.existsSync(p)) ?? 'python3';
-      const proc = spawn(py, ['transcribe.py', this.dir], { cwd: process.cwd(), detached: true, stdio: 'ignore' });
-      proc.unref();
-      console.log(`[recorder] transcription started for ${path.basename(this.dir)}`);
     }
 
     this.files.sort();
