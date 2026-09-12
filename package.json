@@ -1,0 +1,20 @@
+{
+  "name": "discord-voice-recorder",
+  "version": "1.0.0",
+  "description": "Self-hosted Discord voice recorder - splits each speaker into their own audio file (Craig Bot alternative)",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "@discordjs/opus": "^0.10.0",
+    "@discordjs/voice": "^0.19.2",
+    "discord.js": "^14.27.0",
+    "dotenv": "^16.4.5"
+  },
+  "allowScripts": {
+    "@discordjs/opus@0.10.0": true
+  }
+}

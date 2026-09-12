@@ -1,0 +1,49 @@
+# Discord Voice Recorder
+
+Self-hosted alternative to **Craig Bot**: joins a Discord voice channel and saves **one audio file per speaker** (48 kHz stereo WAV), so you can transcribe each person separately.
+
+Runs locally on your machine (`npm start`). It only records while the bot process is running — leave it on for the duration of a session.
+
+## Setup
+
+1. **Create a bot application**
+   - Go to <https://discord.com/developers/applications> → **New Application** → name it (e.g. `voice-recorder`).
+   - Left menu → **Bot** → **Reset Token** → **Copy** the token. Keep it secret.
+
+2. **Invite the bot to your server**
+   - Combination of scopes + permissions
+   - Replace `YOUR_CLIENT_ID` below (the Application ID shown on the General Information page):
+
+   ```
+   https://discord.com/api/oauth2/authorize?client_id=YOUR_CLIENT_ID&permissions=3146752&scope=bot%20applications.commands
+   ```
+
+   Permission integer `3146752` = View Channels + Connect + Speak. No privileged intents are required for voice.
+
+3. **Configure**
+   ```
+   cp .env.example .env
+   ```
+   - Put your token in `.env` as `DISCORD_TOKEN=...`
+   - Optional: set `GUILD_ID` to your server's ID so `/record` and `/stop` register instantly. Leave it empty for global registration (takes up to an hour).
+
+4. **Run**
+   ```
+   npm install
+   npm start
+   ```
+
+## Usage
+
+- `/record` → starts recording the voice channel you are in.
+- `/record channel:#name` → records a specific channel.
+- `/stop` → ends the session and lists the saved files.
+
+Recordings are saved to `recordings/<timestamp>-<channel-name>/`, one `.wav` per speaker. Anyone who joins mid-session is picked up automatically; anyone who leaves has their file closed up and saved.
+
+## Notes
+
+- The bot must stay connected for the whole session you want captured.
+- Files are kept on the local disk (`recordings/`); they are not uploaded to Discord.
+- Verified against `discord.js` 14.27 / `@discordjs/voice` 0.19 on Node 26.
+- `npm audit` flags vulnerabilities only inside the native opus build toolchain (`@discordjs/node-pre-gyp` → `tar`), which is not exercised at runtime.
