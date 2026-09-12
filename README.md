@@ -60,3 +60,29 @@ Recordings are saved to `recordings/<timestamp>-<channel-name>/`, one `.wav` per
 - Files are kept on the local disk (`recordings/`); they are not uploaded to Discord.
 - Verified against `discord.js` 14.27 / `@discordjs/voice` 0.19 on Node 26.
 - `npm audit` flags vulnerabilities only inside the native opus build toolchain (`@discordjs/node-pre-gyp` → `tar`), which is not exercised at runtime.
+
+## Known issue: DAVE (Discord E2EE voice) — re-patch after every `npm install`
+
+Discord's end-to-end encryption rollout makes `@discordjs/voice@0.19` throw on voice packets during encryption transitions, producing silent 0-byte recordings. `node_modules/@discordjs/voice/dist/index.mjs` carries two small patches to fix this.
+
+> ⚠️ `npm install` **erases these patches**. Any fresh checkout/server must re-apply them before the first `/record`.
+
+After a fresh `npm install`, edit `node_modules/@discordjs/voice/dist/index.mjs`:
+
+1. In the `decrypt(packet, userId)` catch block, make it pass unencrypted packets through during the transition, instead of throwing:
+
+```js
+} catch (error) {
+  if (error?.message?.includes("UnencryptedWhenPassthroughDisabled")) {
+    this.emit("debug", "Passing through unencrypted packet during DAVE transition");
+    return packet;
+  }
+```
+
+2. Treat transition id `0` as valid (line ~900) — replace `if (this.lastTransitionId)` with:
+
+```js
+if (this.lastTransitionId !== null && this.lastTransitionId !== undefined)
+```
+
+`recorder.js` also calls `session.setPassthroughMode(true)` after joining and every 3s during the session; with the patches above that keeps audio flowing through encryption transitions.
