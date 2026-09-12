@@ -1,5 +1,7 @@
 # Discord Voice Recorder
 
+> **Linux branch.** For the Windows version (`.bat` scripts, no transcription), check out the `windows` branch.
+
 Self-hosted alternative to **Craig Bot**: joins a Discord voice channel and saves **one audio file per speaker** (48 kHz stereo WAV), so you can transcribe each person separately.
 
 Runs locally on your machine (`npm start`). It only records while the bot process is running — leave it on for the duration of a session.
