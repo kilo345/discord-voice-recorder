@@ -282,10 +282,12 @@ export class RecordingSession {
           const ogg = rec.path.replace(/\.wav$/, '.ogg');
           const s = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', rec.path, '-c:a', 'libopus', '-b:a', '96k', '-ar', '48000', '-ac', '2', ogg]);
           if (s.status === 0 && fs.existsSync(ogg)) {
+            try { fs.unlinkSync(rec.path); } catch { /* keep wav if unlink fails */ }
+            rec.path = ogg;
             if (rec.firstAudioWall) {
               this.metaSpeakers[rec.name] = {
                 file: path.basename(rec.path),
-                ogg: path.basename(ogg),
+                ogg: path.basename(rec.path),
                 anchorSeconds: (rec.firstAudioWall - this.sessionStart) / 1000,
               };
             }
