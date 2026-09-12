@@ -52,7 +52,23 @@ Manage the bot process with `./bot.sh` (from the project folder):
 - `/record channel:#name` → records a specific channel.
 - `/stop` → ends the session and lists the saved files.
 
-Recordings are saved to `recordings/<timestamp>-<channel-name>/`, one `.wav` per speaker. Anyone who joins mid-session is picked up automatically; anyone who leaves has their file closed up and saved.
+Recordings are saved to `recordings/<timestamp>-<channel-name>/`, one `.wav` per speaker plus a matching `.ogg` (Opus) copy. Anyone who joins mid-session is picked up automatically; anyone who leaves has their file closed up and saved.
+
+## Transcription (optional, local)
+
+After `/stop`, the bot runs Whisper in the background on your PC and writes:
+
+- `transcript.txt` — every speaker merged into one **timeline** (`[HH:MM:SS] Name: text`, time = seconds since the session started)
+- `transcript-<speaker>.txt` — each speaker individually
+
+Setup (once):
+
+```
+python3 -m venv ~/whisper-env
+~/whisper-env/bin/pip install faster-whisper
+```
+
+The first session downloads the `medium` model (~1.5 GB) automatically. No audio ever leaves your machine. Silence gaps are padded with silence while recording so per-speaker timestamps line up with the real session timeline.
 
 ## Notes
 

@@ -47,8 +47,11 @@ async function registerCommands(applicationId) {
 
   try {
     if (process.env.GUILD_ID) {
-      await rest.put(Routes.applicationGuildCommands(applicationId, process.env.GUILD_ID), { body: commands });
-      console.log(`[commands] Registered for guild ${process.env.GUILD_ID}`);
+      const guilds = process.env.GUILD_ID.split(',').map((id) => id.trim()).filter(Boolean);
+      for (const guildId of guilds) {
+        await rest.put(Routes.applicationGuildCommands(applicationId, guildId), { body: commands });
+        console.log(`[commands] Registered for guild ${guildId}`);
+      }
     } else {
       await rest.put(Routes.applicationCommands(applicationId), { body: commands });
       console.log('[commands] Registered globally (may take up to an hour to appear)');
@@ -105,7 +108,7 @@ async function handleStop(interaction) {
       return interaction.editReply('Stopped — no audio was captured.');
     }
     return interaction.editReply(
-      `Stopped. Saved **${files.length}** file(s) to:\n\`${session.dir}\`\n${files.map((file) => `• ${file}`).join('\n')}`,
+      `Stopped. Saved **${files.length}** file(s) to:\n\`${session.dir}\`\n${files.map((file) => `• ${file}`).join('\n')}\n\nWhisper transcription is running in the background — watch for \`transcript.txt\` (merged timeline) in that folder.`,
     );
   } catch (err) {
     return interaction.editReply(`Failed to finalize recording: ${err.message}`);
