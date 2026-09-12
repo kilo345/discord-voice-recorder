@@ -54,7 +54,7 @@ Lifecycle: `start` to launch, `/record` in Discord when your session begins, `/s
 - `/record channel:#name` → records a specific channel.
 - `/stop` → ends the session and lists the saved files.
 
-Recordings are saved to `recordings/<timestamp>-<channel-name>/`, one `.wav` per speaker plus a matching `.ogg` (Opus) copy. Anyone who joins mid-session is picked up automatically; anyone who leaves has their file closed up and saved.
+Recordings are saved to `recordings/<timestamp>-<channel-name>/`, one **`.ogg` (Opus)** per speaker — the temporary WAV is removed after conversion. Anyone who joins mid-session is picked up automatically; anyone who leaves has their file closed up and saved.
 
 ## Transcription (optional, local)
 
