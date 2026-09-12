@@ -15,7 +15,7 @@ echo Usage: bot.bat {start^|stop^|restart^|status}
 exit /b 1
 
 :start
-powershell -NoProfile -Command "$p = Get-CimInstance Win32_Process -Filter \"name='node.exe'\" | Where-Object { $_.CommandLine -match 'index.js' }; if ($p) { Write-Host 'Bot already running.'; exit 0 }" >nul 2>&1
+powershell -NoProfile -Command "$p = Get-CimInstance Win32_Process -Filter \"name='node.exe'\" | Where-Object { $_.CommandLine -match 'index.js' }; if ($p) { Write-Host 'Bot already running.'; exit 0 } else { exit 1 }"
 if not errorlevel 1 exit /b 0
 start "VoiceRecorderBot" /b cmd /c "node index.js >> \"%CD%\bot.log\" 2>&1"
 timeout /t 2 /nobreak >nul

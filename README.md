@@ -19,6 +19,7 @@ bot.bat restart    stop, then start again
 
 Clickable wrappers you can double-click:
 
+- `start-bot.bat` — starts the bot
 - `stop-bot.bat` — stops the bot
 - `restart-bot.bat` — restarts it
 
