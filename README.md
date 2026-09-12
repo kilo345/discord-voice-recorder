@@ -25,6 +25,16 @@ Clickable wrappers you can double-click:
 
 Lifecycle: `start` to launch, `/record` in Discord when your session begins, `/stop` when it ends, `stop` (or `restart`) when you're done running the bot.
 
+## Prerequisites
+
+- **Windows 10/11** (64-bit)
+- **Node.js LTS (20 or 22)** — <https://nodejs.org>
+- **Git** — <https://git-scm.com>
+- **ffmpeg** — `winget install ffmpeg` (needed to convert recordings to compact `.ogg`; without it the bot keeps the raw `.wav` and warns)
+- **PowerShell 5.1+** — built into Windows, used by `bot.bat`
+- A **Discord bot application** with its token (steps below)
+- **Optional:** Visual Studio Build Tools (C++ workload) — only if `npm install` can't fetch a prebuilt `@discordjs/opus` and tries to compile it
+
 ## Setup
 
 1. **Install Node.js 18+** from <https://nodejs.org> on the Windows machine.
