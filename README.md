@@ -33,6 +33,19 @@ Runs locally on your machine (`npm start`). It only records while the bot proces
    npm start
    ```
 
+## Running the server
+
+Manage the bot process with `./bot.sh` (from the project folder):
+
+```
+./bot.sh status    # is it running?
+./bot.sh start     # launch (writes bot.log)
+./bot.sh stop      # stop; finalizes any active recordings first
+./bot.sh restart   # stop, then start again
+```
+
+`start`/`restart` relaunch after a crash too. `stop` is safe mid-session — in-progress speaker files are closed and saved before leaving voice.
+
 ## Usage
 
 - `/record` → starts recording the voice channel you are in.
