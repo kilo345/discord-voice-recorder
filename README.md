@@ -2,9 +2,42 @@
 
 > **Linux branch.** For the Windows version (`.bat` scripts, no transcription), check out the `windows` branch.
 
-Self-hosted alternative to **Craig Bot**: joins a Discord voice channel and saves **one audio file per speaker** (48 kHz stereo WAV), so you can transcribe each person separately.
+A Discord bot I run on my own PC. It joins a voice channel and records **each person to their own audio file**. When the session ends, it transcribes everyone locally with Whisper and merges it into one timeline, so I get a readable record of who said what without sending any audio to an outside service.
 
-Runs locally on your machine (`npm start`). It only records while the bot process is running — leave it on for the duration of a session.
+## Why I built it
+
+I wanted clean recordings of voice sessions with friends, with each person on a separate track so the transcription doesn't mix voices together. Craig Bot does something similar, but it's a hosted service. I wanted it on my own hardware, free, and private. Along the way I had to work around Discord's new end-to-end voice encryption, which was breaking the audio library (see Known issue at the bottom).
+
+## What you get
+
+After `/stop`, the session folder looks like this:
+
+```
+recordings/2026-09-12_20-05-11-game-night/
+  Alex.ogg
+  Sam.ogg
+  Jordan.ogg
+  transcript.txt          <- everyone merged into one timeline
+  transcript-Alex.txt
+  transcript-Sam.txt
+  transcript-Jordan.txt
+```
+
+Sample of `transcript.txt` (made-up example):
+
+```
+[00:00:04] Alex: Okay, is everyone here?
+[00:00:06] Sam: Yeah, Jordan just joined.
+[00:00:09] Jordan: Sorry, had to restart Discord.
+[00:00:15] Alex: No problem. Let's pick up where we left off last week.
+```
+
+## How it works
+
+- `index.js` handles the Discord side: slash commands (`/record`, `/stop`) and permission checks.
+- `recorder.js` subscribes to each speaker's audio stream, writes one file per person, pads silence so everyone's timestamps line up, and picks up people who join late. When the session ends it converts each file to `.ogg` with ffmpeg and starts transcription in the background.
+- `transcribe.py` runs [faster-whisper](https://github.com/SYSTRAN/faster-whisper) on each person's file and merges the results by timestamp.
+- `bot.sh` starts, stops and checks the bot as a background process.
 
 ## Quick start / stop
 
