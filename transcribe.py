@@ -10,6 +10,9 @@ import os
 import sys
 import time
 
+# Must be set before huggingface_hub is imported (via faster_whisper).
+os.environ.setdefault("HF_HUB_DISABLE_XET", "1")
+
 
 def log(msg, fh):
     fh.write(f"[{time.strftime('%H:%M:%S')}] {msg}\n")
@@ -46,7 +49,13 @@ def main():
             return
 
         log("loading whisper 'medium' model...", fh)
-        model = WhisperModel("medium", device="cpu", compute_type="int8")
+        try:
+            # Use the cached model without touching the network.
+            model = WhisperModel("medium", device="cpu", compute_type="int8", local_files_only=True)
+        except Exception:
+            # Not cached yet: download (~1.5 GB) over plain HTTPS; hf-xet downloads can hang forever.
+            log("model not cached, downloading (~1.5 GB)...", fh)
+            model = WhisperModel("medium", device="cpu", compute_type="int8")
         log("model loaded", fh)
 
         all_segments = []
