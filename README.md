@@ -6,7 +6,7 @@ A Discord bot I run on my own PC. It joins a voice channel and records **each pe
 
 ## Why I built it
 
-I wanted clean recordings of voice sessions with friends, with each person on a separate track so the transcription doesn't mix voices together. Craig Bot does something similar, but it's a hosted service. I wanted it on my own hardware, free, and private. Along the way I had to work around Discord's new end-to-end voice encryption, which was breaking the audio library (see Known issue at the bottom).
+I wanted clean recordings of voice sessions with friends, with each person on a separate track so the transcription doesn't mix voices together. Craig Bot does something similar, but it's a hosted service. I wanted it on my own hardware, free, and private. I worked with an AI coding assistant to build it: I set the goals, tested it on real sessions, and decided what to change. Along the way we had to work around Discord's new end-to-end voice encryption, which was breaking the audio library (see Known issue at the bottom).
 
 ## What you get
 
@@ -147,3 +147,7 @@ if (this.lastTransitionId !== null && this.lastTransitionId !== undefined)
 ```
 
 `recorder.js` also calls `session.setPassthroughMode(true)` after joining and every 3s during the session; with the patches above that keeps audio flowing through encryption transitions.
+
+---
+
+Built with help from an AI coding assistant.
