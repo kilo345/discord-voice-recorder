@@ -71,7 +71,15 @@ export function buildWavHeader(dataBytes) {
   return buf;
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function runFfmpeg(args) {
+  return new Promise((resolve) => {
+    const proc = spawn('ffmpeg', args, { stdio: ['ignore', 'ignore', 'pipe'] });
+    let stderr = '';
+    proc.stderr.on('data', (d) => { stderr += d; });
+    proc.on('error', (err) => resolve({ code: -1, stderr: err.message }));
+    proc.on('close', (code) => resolve({ code, stderr: stderr.trim() }));
+  });
+}
 
 export class RecordingSession {
   constructor({ guild, channel, client }) {
@@ -90,6 +98,7 @@ export class RecordingSession {
     this.sessionStart = Date.now();
     this.metaPath = path.join(this.dir, '.meta.json');
     this.metaSpeakers = {};
+    this.pending = new Set();
   }
 
   writeMeta() {
@@ -266,46 +275,55 @@ export class RecordingSession {
     return rec;
   }
 
-  async finalize(id) {
+  finalize(id) {
     const rec = this.recorders.get(id);
-    if (!rec || rec.finalized) return rec;
+    if (!rec || rec.finalized) return Promise.resolve(rec);
     rec.finalized = true;
     this.recorders.delete(id);
 
-    return new Promise((resolve) => {
-      rec.writer.end(() => {
-        try {
-          const fd = fs.openSync(rec.path, 'r+');
-          fs.writeSync(fd, buildWavHeader(rec.bytes), 0, 44, 0);
-          fs.fsyncSync(fd);
-          fs.closeSync(fd);
-          const ogg = rec.path.replace(/\.wav$/, '.ogg');
-          const s = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', rec.path, '-c:a', 'libopus', '-b:a', '96k', '-ar', '48000', '-ac', '2', ogg]);
-          if (s.status === 0 && fs.existsSync(ogg)) {
-            try { fs.unlinkSync(rec.path); } catch { /* keep wav if unlink fails */ }
-            rec.path = ogg;
-            if (rec.firstAudioWall) {
-              this.metaSpeakers[rec.name] = {
-                file: path.basename(rec.path),
-                ogg: path.basename(rec.path),
-                anchorSeconds: (rec.firstAudioWall - this.sessionStart) / 1000,
-              };
-            }
-            this.writeMeta();
-          } else {
-            console.warn(`[recorder] ogg conversion failed for ${rec.path}: ${s.stderr?.toString() ?? s.status}`);
-          }
-          this.files.push(path.basename(rec.path));
-          console.log(
-            `[recorder] - saved ${rec.name}: ${rec.path} (${(rec.bytes / 1024 / 1024).toFixed(2)} MB, ` +
-              `${rec.packets} packets, ${rec.decodeErrors} decode errors)`,
-          );
-        } catch (err) {
-          console.warn(`[recorder] failed to finalize ${rec.path}: ${err.message}`);
+    const job = this.finishFile(rec);
+    this.pending.add(job);
+    job.finally(() => this.pending.delete(job));
+    return job;
+  }
+
+  // Async on purpose: a sync ffmpeg run on a multi-hour WAV blocks the event loop for
+  // tens of seconds, and Discord drops any slash command (e.g. /stop) not acked within 3s.
+  async finishFile(rec) {
+    try {
+      await new Promise((resolve) => rec.writer.end(resolve));
+      const fh = await fsPromises.open(rec.path, 'r+');
+      try {
+        await fh.write(buildWavHeader(rec.bytes), 0, 44, 0);
+        await fh.sync();
+      } finally {
+        await fh.close();
+      }
+      const ogg = rec.path.replace(/\.wav$/, '.ogg');
+      const s = await runFfmpeg(['-y', '-loglevel', 'error', '-i', rec.path, '-c:a', 'libopus', '-b:a', '96k', '-ar', '48000', '-ac', '2', ogg]);
+      if (s.code === 0 && fs.existsSync(ogg)) {
+        try { await fsPromises.unlink(rec.path); } catch { /* keep wav if unlink fails */ }
+        rec.path = ogg;
+        if (rec.firstAudioWall) {
+          this.metaSpeakers[rec.name] = {
+            file: path.basename(rec.path),
+            ogg: path.basename(rec.path),
+            anchorSeconds: (rec.firstAudioWall - this.sessionStart) / 1000,
+          };
         }
-        resolve(rec);
-      });
-    });
+        this.writeMeta();
+      } else {
+        console.warn(`[recorder] ogg conversion failed for ${rec.path}: ${s.stderr || s.code}`);
+      }
+      this.files.push(path.basename(rec.path));
+      console.log(
+        `[recorder] - saved ${rec.name}: ${rec.path} (${(rec.bytes / 1024 / 1024).toFixed(2)} MB, ` +
+          `${rec.packets} packets, ${rec.decodeErrors} decode errors)`,
+      );
+    } catch (err) {
+      console.warn(`[recorder] failed to finalize ${rec.path}: ${err.message}`);
+    }
+    return rec;
   }
 
   handleVoiceState(oldState, newState) {
@@ -339,10 +357,10 @@ export class RecordingSession {
       }
     }
 
-    const start = Date.now();
-    while (this.recorders.size > 0 && Date.now() - start < 15_000) {
-      await sleep(100);
-    }
+    // Finalize anyone whose stream didn't emit 'close', then wait for every
+    // pending ogg conversion so transcription only sees finished files.
+    for (const id of [...this.recorders.keys()]) this.finalize(id);
+    await Promise.all([...this.pending]);
 
     if (this.connection) {
       this.connection.destroy();

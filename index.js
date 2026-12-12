@@ -94,24 +94,35 @@ async function handleRecord(interaction) {
 }
 
 async function handleStop(interaction) {
-  await interaction.deferReply({ ephemeral: true });
+  // Never let a failed ack (e.g. "Unknown interaction" when the 3s window is missed)
+  // skip the stop itself, or the session stays open and its WAVs never get converted.
+  const deferred = await interaction.deferReply({ ephemeral: true }).then(
+    () => true,
+    (err) => {
+      console.warn(`[bot] /stop: could not acknowledge (${err.message}); stopping anyway`);
+      return false;
+    },
+  );
+  const reply = (msg) => (deferred ? interaction.editReply(msg).catch(() => {}) : undefined);
 
   const session = sessions.get(interaction.guild.id);
   if (!session) {
-    return interaction.editReply('Nothing is being recorded in this server.');
+    return reply('Nothing is being recorded in this server.');
   }
 
   sessions.delete(interaction.guild.id);
   try {
     const files = await session.stop();
+    console.log(`[bot] Stopped ${session.dir}: ${files.join(', ') || 'no audio'}`);
     if (files.length === 0) {
-      return interaction.editReply('Stopped — no audio was captured.');
+      return reply('Stopped — no audio was captured.');
     }
-    return interaction.editReply(
+    return reply(
       `Stopped. Saved **${files.length}** file(s) to:\n\`${session.dir}\`\n${files.map((file) => `• ${file}`).join('\n')}\n\nWhisper transcription is running in the background — watch for \`transcript.txt\` (merged timeline) in that folder.`,
     );
   } catch (err) {
-    return interaction.editReply(`Failed to finalize recording: ${err.message}`);
+    console.warn(`[bot] /stop failed: ${err.message}`);
+    return reply(`Failed to finalize recording: ${err.message}`);
   }
 }
 
