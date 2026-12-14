@@ -52,6 +52,8 @@ Run the bot as a background server with `./bot.sh` (from the project folder):
 
 Lifecycle: `start` to launch, `/record` in Discord when your session begins, `/stop` when it ends, `stop` (or `restart`) when you're done running the bot.
 
+`stop-bot.sh` and `restart-bot.sh` wrap `./bot.sh stop` and `./bot.sh restart` and pop up a desktop notification when they finish (needs `notify-send`). They're handy to bind to a hotkey or a launcher entry.
+
 ## Prerequisites
 
 - **Linux** (tested on Arch/omarchy; Debian/Ubuntu/Fedora fine)
@@ -95,7 +97,7 @@ Lifecycle: `start` to launch, `/record` in Discord when your session begins, `/s
 
 - `/record` → starts recording the voice channel you are in.
 - `/record channel:#name` → records a specific channel.
-- `/stop` → ends the session and lists the saved files.
+- `/stop` → ends the session, waits for every file to finish converting, then lists the saved files.
 
 Recordings are saved to `recordings/<timestamp>-<channel-name>/`, one **`.ogg` (Opus)** per speaker — the temporary WAV is removed after conversion. Anyone who joins mid-session is picked up automatically; anyone who leaves has their file closed up and saved.
 
